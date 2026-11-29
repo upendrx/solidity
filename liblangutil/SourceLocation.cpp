@@ -18,6 +18,8 @@
 
 #include <liblangutil/Exceptions.h>
 
+#include <libsolutil/StringUtils.h>
+
 #include <boost/algorithm/string/split.hpp>
 #include <boost/algorithm/string.hpp>
 
@@ -35,20 +37,22 @@ SourceLocation solidity::langutil::parseSourceLocation(std::string const& _input
 
 	boost::algorithm::split(pos, _input, boost::is_any_of(":"));
 
-	solAssert(pos.size() == 3, "SourceLocation string must have 3 colon separated numeric fields.");
-	auto const sourceIndex = stoi(pos[Index]);
+	astAssert(pos.size() == 3, "'src'-field must have 3 colon separated numeric fields.");
+	// Each field has to be a whole decimal integer: `stoi` would silently accept a numeric prefix
+	// (e.g. "0x10" or "1e2") and throw an exception the AST import does not handle on anything else.
+	auto const start = util::parseArithmetic<int>(pos[Start]);
+	auto const length = util::parseArithmetic<int>(pos[Length]);
+	auto const sourceIndex = util::parseArithmetic<int>(pos[Index]);
+	astAssert(start && length && sourceIndex, "'src'-field ill-formatted: fields must be decimal integers.");
 
 	astAssert(
-		sourceIndex == -1 || (0 <= sourceIndex && static_cast<size_t>(sourceIndex) < _sourceNames.size()),
+		*sourceIndex == -1 || (0 <= *sourceIndex && static_cast<size_t>(*sourceIndex) < _sourceNames.size()),
 		"'src'-field ill-formatted or src-index too high"
 	);
 
-	int start = stoi(pos[Start]);
-	int end = start + stoi(pos[Length]);
-
-	SourceLocation result{start, end, {}};
-	if (sourceIndex != -1)
-		result.sourceName = _sourceNames.at(static_cast<size_t>(sourceIndex));
+	SourceLocation result{*start, *start + *length, {}};
+	if (*sourceIndex != -1)
+		result.sourceName = _sourceNames.at(static_cast<size_t>(*sourceIndex));
 	return result;
 }
 

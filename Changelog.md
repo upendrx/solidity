@@ -36,6 +36,7 @@ Compiler Features:
 * Yul: Warn when the assembled bytecode of a compiled Yul object exceeds the EIP-170 (runtime code) or EIP-3860 (initcode) size limit, matching the existing warnings for Solidity input.
 
 Bugfixes:
+* AST Import: Reject `src` fields that are not decimal integers instead of silently truncating them to their numeric prefix (e.g. `0x10` to `0`) or crashing on non-numeric values.
 * Code Generator: Fix tuple assignments swapping values when a nested tuple component occupying at least one stack slot grows during type conversion.
 * ethdebug: Fix incorrect source file IDs in instruction locations (experimental).
 * SMTChecker: Fix empty tuples being printed as an undeclared constant in SMT-LIB queries, which made the solver reject every query of the affected contract.
